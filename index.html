@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demora en Producción · Blog Técnico – Fabián</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Tokens ─────────────────────────────────────────── */
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #21262d;
+      --accent:    #58a6ff;
+      --warn:      #f0883e;
+      --danger:    #ff7b72;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --mono:      'IBM Plex Mono', monospace;
+      --sans:      'IBM Plex Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 1rem;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+
+    /* ── Header / Hero ───────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 3.5rem 0 2.5rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 80% at 50% -10%, #1f3c6e55, transparent);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: .75rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-family: var(--mono);
+      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      font-weight: 600;
+      line-height: 1.2;
+      max-width: 680px;
+      margin: 0 auto .8rem;
+    }
+
+    h1 span.highlight {
+      color: var(--warn);
+    }
+
+    .meta {
+      font-family: var(--mono);
+      font-size: .8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: center;
+      gap: 1.4rem;
+      flex-wrap: wrap;
+    }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    /* ── Sections ────────────────────────────────────────── */
+    section {
+      margin-bottom: 3rem;
+      padding-bottom: 3rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section:last-child {
+      border-bottom: none;
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: .7rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: .5rem;
+    }
+
+    h2 {
+      font-family: var(--sans);
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 1.2rem;
+      color: var(--text);
+    }
+
+    p {
+      color: #c9d1d9;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Timeline (Acciones) ─────────────────────────────── */
+    .timeline {
+      list-style: none;
+      padding: 0;
+      margin-top: .5rem;
+    }
+
+    .timeline li {
+      display: grid;
+      grid-template-columns: 5rem 1fr;
+      gap: 0 1.2rem;
+      margin-bottom: 1.4rem;
+      position: relative;
+    }
+
+    .timeline li::before {
+      content: '';
+      position: absolute;
+      left: calc(5rem + .6rem);
+      top: 1.6rem;
+      bottom: -1.4rem;
+      width: 1px;
+      background: var(--border);
+    }
+
+    .timeline li:last-child::before { display: none; }
+
+    .tl-time {
+      font-family: var(--mono);
+      font-size: .72rem;
+      color: var(--muted);
+      padding-top: .15rem;
+      text-align: right;
+    }
+
+    .tl-dot {
+      display: inline-block;
+      width: .7rem;
+      height: .7rem;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: .8rem;
+      flex-shrink: 0;
+      position: relative;
+      top: .3rem;
+    }
+
+    .tl-dot.warn { background: var(--warn); }
+    .tl-dot.danger { background: var(--danger); }
+    .tl-dot.muted { background: var(--muted); }
+
+    .tl-body {
+      display: flex;
+      align-items: flex-start;
+      gap: .5rem;
+    }
+
+    .tl-text strong {
+      display: block;
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: .2rem;
+    }
+
+    .tl-text span {
+      font-size: .85rem;
+      color: var(--muted);
+    }
+
+    /* ── Callout (estado abierto) ────────────────────────── */
+    .callout {
+      background: #1a1f2c;
+      border: 1px solid #f0883e44;
+      border-left: 3px solid var(--warn);
+      border-radius: 6px;
+      padding: 1rem 1.2rem;
+      margin: 1.2rem 0;
+      font-family: var(--mono);
+      font-size: .82rem;
+      color: var(--warn);
+      line-height: 1.6;
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: .3rem;
+      color: var(--warn);
+    }
+
+    /* ── Learnings cards ─────────────────────────────────── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-top: .8rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.1rem;
+    }
+
+    .card-icon {
+      font-size: 1.3rem;
+      margin-bottom: .5rem;
+    }
+
+    .card h3 {
+      font-size: .85rem;
+      font-weight: 600;
+      margin-bottom: .4rem;
+      color: var(--text);
+    }
+
+    .card p {
+      font-size: .82rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* ── Reflexión ───────────────────────────────────────── */
+    blockquote {
+      border-left: 3px solid var(--accent);
+      padding: .8rem 1.2rem;
+      margin: 1.2rem 0 0;
+      background: #1b2232;
+      border-radius: 0 6px 6px 0;
+      font-style: italic;
+      color: #c9d1d9;
+      font-size: .92rem;
+    }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: .72rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 500px) {
+      .timeline li { grid-template-columns: 3.8rem 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Blog Técnico · Post-Mortem</p>
+  <h1>Demora en producción:<br /><span class="highlight">cuando el servidor responde tarde</span><br />y la causa raíz se escapa</h1>
+  <div class="meta">
+    <span>Fabián Larrosa · Analista Programador</span>
+    <span>Entorno Bancario / JBoss / AIX</span>
+    <span>2024</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- CONTEXTO -->
+  <section>
+    <p class="section-label">01 · Contexto</p>
+    <h2>El entorno donde ocurrió el incidente</h2>
+    <p>
+      Un banco opera su core bancario sobre un software adquirido,
+      desplegada en un clúster de dos nodos JBoss EAP sobre servidores AIX (IBM Power). El equipo de desarrollo
+      trabaja sobre GeneXus 9.0, mientras que la gestión de infraestructura y los despliegues
+      en producción están a cargo de un equipo de servidores separado, lo que limita el acceso directo
+      al sistema operativo durante la atención de incidentes en vivo.
+    </p>
+    <p>
+      Este incidente se originó en un reporte de usuario final durante el horario operativo bancario,
+      en el que varias transacciones del módulo de operaciones financieras mostraban tiempos de respuesta
+      degradados, superando ampliamente los umbrales habituales.
+    </p>
+  </section>
+
+  <!-- PROBLEMA -->
+  <section>
+    <p class="section-label">02 · Problema</p>
+    <h2>Demora reportada por el usuario: el servidor no responde a tiempo</h2>
+    <p>
+      Un usuario reportó que al intentar ejecutar operaciones en el módulo de consultas y transacciones,
+      el sistema tardaba varios minutos en responder o directamente generaba un timeout visible en pantalla.
+      El reporte llegó a través del canal de soporte interno con prioridad alta, dado que afectaba
+      la operativa de ventanilla en horas pico.
+    </p>
+
+    <div class="callout">
+      <strong>⚠ Síntoma reportado</strong>
+      "El sistema está muy lento, las pantallas tardan más de 3 minutos en cargar y algunas dan error de timeout."
+    </div>
+
+    <p>
+      El impacto era transversal: no se trataba de un programa específico sino de una degradación general
+      en la respuesta del servidor de aplicaciones. Las primeras hipótesis apuntaban a sobrecarga de CPU,
+      saturación del pool de conexiones a base de datos Oracle RAC, o algún proceso batch compitiendo
+      por recursos en el nodo activo del clúster.
+    </p>
+  </section>
+
+  <!-- ACCIONES -->
+  <section>
+    <p class="section-label">03 · Acciones</p>
+    <h2>Diagnóstico paso a paso durante el incidente</h2>
+
+    <ul class="timeline">
+      <li>
+        <span class="tl-time">T+0 min</span>
+        <div class="tl-body">
+          <span class="tl-dot"></span>
+          <div class="tl-text">
+            <strong>Recepción del reporte y apertura del incidente</strong>
+            <span>Se registró el ticket, se identificó el nodo afectado (pr-ap-a13) y se notificó al equipo de infraestructura.</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="tl-time">T+10 min</span>
+        <div class="tl-body">
+          <span class="tl-dot warn"></span>
+          <div class="tl-text">
+            <strong>Revisión de logs de JBoss y monitoreo ELK</strong>
+            <span>Se consultaron los logs del servidor de aplicaciones y los dashboards de ELK Stack. Se detectaron warnings de tiempo de respuesta elevado pero sin excepción clara.</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="tl-time">T+20 min</span>
+        <div class="tl-body">
+          <span class="tl-dot warn"></span>
+          <div class="tl-text">
+            <strong>Análisis de consumo de recursos en el LPAR AIX</strong>
+            <span>El equipo de infraestructura reportó CPU elevada en el LPAR. Se identificaron varios procesos Java con alto consumo, pero sin poder aislar el causante con certeza.</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="tl-time">T+35 min</span>
+        <div class="tl-body">
+          <span class="tl-dot warn"></span>
+          <div class="tl-text">
+            <strong>Verificación del pool de conexiones Oracle RAC</strong>
+            <span>Se chequeó el estado del datasource en JBoss. El pool mostraba conexiones activas pero dentro del rango configurado, descartando saturación de base de datos como causa primaria.</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="tl-time">T+55 min</span>
+        <div class="tl-body">
+          <span class="tl-dot danger"></span>
+          <div class="tl-text">
+            <strong>Escalada y reinicio del nodo como medida paliativa</strong>
+            <span>Ante la imposibilidad de identificar la causa raíz en tiempo real y el impacto operativo creciente, se tomó la decisión de reiniciar el nodo JBoss. El servicio se normalizó.</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <span class="tl-time">T+70 min</span>
+        <div class="tl-body">
+          <span class="tl-dot muted"></span>
+          <div class="tl-text">
+            <strong>Incidente cerrado sin causa raíz confirmada</strong>
+            <span>El servicio quedó estable. Se abrió una investigación post-incidente para analizar los heap dumps y thread dumps recolectados, que quedó pendiente de análisis profundo.</span>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- APRENDIZAJES -->
+  <section>
+    <p class="section-label">04 · Aprendizajes</p>
+    <h2>Lecciones de un incidente sin causa raíz confirmada</h2>
+    <p>
+      Resolver un incidente con un reinicio es válido como medida de emergencia, pero deja una deuda técnica:
+      la causa raíz sigue latente. Este caso dejó aprendizajes concretos sobre los gaps en el proceso
+      de diagnóstico y en la instrumentación del entorno.
+    </p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">🧵</div>
+        <h3>Capturar thread dumps antes del reinicio</h3>
+        <p>Un thread dump del JVM en el momento de la degradación habría permitido identificar hilos bloqueados o en estado de espera prolongada.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🗂</div>
+        <h3>Correlacionar con jobs batch activos</h3>
+        <p>En incidentes anteriores la causa fue un proceso batch consumiendo CPU. Tener un inventario de jobs activos en ese momento es esencial para descartar o confirmar.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h3>Establecer umbrales de alerta proactivos</h3>
+        <p>El monitoreo en ELK detectó el síntoma tarde. Configurar alertas por latencia anómala antes de que llegue el reporte del usuario acorta el tiempo de respuesta.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔁</div>
+        <h3>Documentar el runbook de diagnóstico</h3>
+        <p>No existía un procedimiento estandarizado para este tipo de incidente. Un runbook con pasos ordenados evita que cada técnico diagnostique desde cero.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFLEXIÓN -->
+  <section>
+    <p class="section-label">05 · Reflexión</p>
+    <h2>Sobre el feedback radicalmente sincero en el post-mortem</h2>
+    <p>
+      Durante el análisis posterior al incidente, el feedback más difícil de recibir —y el más útil—
+      fue que el diagnóstico siguió un camino lineal y predecible en lugar de considerar hipótesis
+      en paralelo. La crítica directa del equipo de infraestructura sobre la falta de un runbook
+      estructurado fue incómoda pero certera.
+    </p>
+
+    <blockquote>
+      "Aceptar que cerramos el incidente sin saber qué lo causó fue el primer paso para mejorar.
+      El feedback sincero del equipo no fue un ataque al diagnóstico individual, sino una señal
+      de que el proceso colectivo tenía un gap real. Esa conversación incómoda derivó en la
+      decisión de formalizar un protocolo de captura de evidencia antes de cualquier reinicio de emergencia."
+    </blockquote>
+  </section>
+
+</main>
+
+<footer>
+  Fabián Larrosa · Analista Programador · Blog Técnico – Mentalidad de Crecimiento
+</footer>
+
+</body>
+</html>
